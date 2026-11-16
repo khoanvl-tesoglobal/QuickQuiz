@@ -8,8 +8,10 @@ import { FileText, Layers, Sparkles } from "lucide-react";
 
 export default function CreateContainer() {
   const searchParams = useSearchParams();
-  const initialType = searchParams.get("type") === "collection" ? "collection" : "single";
-  const [createType, setCreateType] = useState<"single" | "collection">(initialType);
+  const typeParam = searchParams.get("type");
+  const [createType, setCreateType] = useState<"single" | "collection">(
+    typeParam === "collection" ? "collection" : "single"
+  );
 
   return (
     <div className="max-w-4xl mx-auto space-y-6">
@@ -17,6 +19,7 @@ export default function CreateContainer() {
       <div className="bg-slate-100 dark:bg-slate-800/80 p-1.5 rounded-2xl flex items-center gap-1.5 shadow-inner border border-slate-200/80 dark:border-slate-700/60 max-w-md mx-auto">
         <button
           type="button"
+          suppressHydrationWarning
           onClick={() => setCreateType("single")}
           className={`flex-1 py-2.5 px-4 rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition-all ${
             createType === "single"
@@ -30,6 +33,7 @@ export default function CreateContainer() {
 
         <button
           type="button"
+          suppressHydrationWarning
           onClick={() => setCreateType("collection")}
           className={`flex-1 py-2.5 px-4 rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition-all ${
             createType === "collection"

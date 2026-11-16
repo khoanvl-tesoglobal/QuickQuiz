@@ -8,3 +8,11 @@ build/
 *.log
 .DS_Store
 next-env.d.ts
+tsconfig.tsbuildinfo
+
+# Tệp tài liệu PDF và toàn bộ thư mục dữ liệu cục bộ
+*.pdf
+public/EN/
+data/
+
+

@@ -10,7 +10,7 @@ async function main() {
   // 1. Tạo tài khoản Admin tối cao
   const adminPasswordHash = bcrypt.hashSync("24092005@Khoa", 10);
   const adminUser = await (prisma as any).user.upsert({
-    where: { email: "khoanv249@gmail.com" },
+    where: { email: "[EMAIL_ADDRESS]" },
     update: {
       passwordHash: adminPasswordHash,
       role: "ADMIN",
@@ -221,6 +221,128 @@ async function main() {
     data: { userId: adminUser.id },
   });
   console.log(`Đã gán ${updatedOldQuizzes.count} bộ đề cũ về cho tài khoản Admin: ${adminUser.email}`);
+
+  // 5. Nạp tự động các Bộ Đề Tổng Hợp từ thư mục data/ (Nếu đã có thì bỏ qua)
+  const fs = await import("fs");
+  const path = await import("path");
+  const { parseRawText } = await import("../lib/parser");
+
+  const collectionsConfig = [
+    {
+      folder: "mang-may-tinh",
+      shareCode: "NETWORKS",
+      title: "Bộ Đề Tổng Hợp: Mạng Máy Tính & Truyền Thông Dữ Liệu",
+      description: "Tổng hợp kiến thức cốt lõi về Mô hình OSI, Bộ giao thức TCP/IP, Định địa chỉ IP và các Thiết bị & Dịch vụ mạng phổ biến.",
+      editPasscode: "NET123",
+      quizzes: [
+        { file: "01_mo_hinh_osi.txt", shareCode: "NETOSI01", title: "Chuyên Đề 1: Mô Hình Phân Lớp OSI & Kiến Trúc Mạng", description: "Trắc nghiệm 7 tầng mô hình OSI, chức năng từng tầng, đơn vị PDU và thiết bị mạng tương ứng." },
+        { file: "02_tcp_ip_va_dia_chi_ip.txt", shareCode: "NETTCPIP", title: "Chuyên Đề 2: Bộ Giao Thức TCP/IP & Địa Chỉ IP", description: "Trắc nghiệm về TCP vs UDP, bắt tay 3 bước, dải địa chỉ IPv4/IPv6 và Subnet Mask." },
+        { file: "03_thiet_bi_va_dich_vu_mang.txt", shareCode: "NETDEVICE", title: "Chuyên Đề 3: Thiết Bị Mạng & Các Dịch Vụ Mạng Cốt Lõi", description: "Trắc nghiệm về Router, Switch, DNS, DHCP, HTTP/HTTPS, SSH và kỹ thuật NAT." },
+      ],
+    },
+    {
+      folder: "co-so-du-lieu-sql",
+      shareCode: "SQLBUNDLE",
+      title: "Bộ Đề Tổng Hợp: Cơ Sở Dữ Liệu & Ngôn Ngữ Truy Vấn SQL",
+      description: "Luyện tập thành thạo các câu lệnh SQL từ cơ bản đến nâng cao: lọc dữ liệu, gom nhóm hàm tổng hợp, kết nối bảng và thao tác cấu trúc.",
+      editPasscode: "SQL123",
+      quizzes: [
+        { file: "01_sql_co_ban.txt", shareCode: "SQLBAS01", title: "Chuyên Đề 1: Cú Pháp Truy Vấn SQL Cơ Bản & Lọc Dữ Liệu", description: "Trắc nghiệm câu lệnh SELECT, WHERE, DISTINCT, ORDER BY, LIKE và xử lý giá trị NULL." },
+        { file: "02_sql_aggregate_group_by.txt", shareCode: "SQLAGGR01", title: "Chuyên Đề 2: Hàm Tổng Hợp & Gom Nhóm Group By", description: "Trắc nghiệm các hàm COUNT, AVG, SUM, MIN, MAX và phân biệt WHERE vs HAVING." },
+        { file: "03_sql_join_va_thao_tac_bang.txt", shareCode: "SQLJOIN01", title: "Chuyên Đề 3: Kết Nối Bảng (JOIN) & Thao Tác Cấu Trúc Bảng", description: "Trắc nghiệm INNER JOIN, LEFT JOIN, FULL JOIN, UNION, TRUNCATE và INDEX." },
+      ],
+    },
+    {
+      folder: "lap-trinh-python",
+      shareCode: "PYBUNDLE",
+      title: "Bộ Đề Tổng Hợp: Lập Trình Python Căn Bản & Nâng Cao",
+      description: "Ngân hàng câu hỏi trắc nghiệm Python từ cú pháp, cấu trúc dữ liệu cốt lõi, vòng lặp điều khiển đến Hàm và Lập trình Hướng đối tượng (OOP).",
+      editPasscode: "PY123",
+      quizzes: [
+        { file: "01_python_co_ban_va_kieu_du_lieu.txt", shareCode: "PYBASIC01", title: "Chuyên Đề 1: Cú Pháp Cơ Bản & Cấu Trúc Dữ Liệu Python", description: "Trắc nghiệm kiểu số, chuỗi, List, Tuple, Set, Dictionary và tính chất Mutable/Immutable." },
+        { file: "02_python_cau_truc_dieu_khien.txt", shareCode: "PYFLOW01", title: "Chuyên Đề 2: Cấu Trúc Rẽ Nhánh & Vòng Lặp Điều Khiển", description: "Trắc nghiệm if/elif/else, for, while, break, continue, range() và List Comprehension." },
+        { file: "03_python_ham_va_oop.txt", shareCode: "PYOOP01", title: "Chuyên Đề 3: Xử Lý Hàm & Lập Trình Hướng Đối Tượng (OOP)", description: "Trắc nghiệm định nghĩa hàm def, *args, **kwargs, lambda, Class, constructor và kế thừa." },
+      ],
+    },
+  ];
+
+  for (const col of collectionsConfig) {
+    // 5.1 Tạo hoặc lấy Bộ Đề Tổng Hợp
+    const collectionRecord = await (prisma as any).quizCollection.upsert({
+      where: { shareCode: col.shareCode },
+      update: {
+        title: col.title,
+        description: col.description,
+        editPasscode: col.editPasscode,
+        userId: adminUser.id,
+        isPublic: true,
+      },
+      create: {
+        shareCode: col.shareCode,
+        title: col.title,
+        description: col.description,
+        editPasscode: col.editPasscode,
+        userId: adminUser.id,
+        isPublic: true,
+      },
+    });
+
+    console.log(`\n=== Bộ Đề: ${collectionRecord.title} (Mã: ${collectionRecord.shareCode}) ===`);
+
+    // 5.2 Xử lý từng đề nhỏ bên trong
+    for (const qItem of col.quizzes) {
+      // KIỂM TRA ĐỀ ĐÃ TỒN TẠI CHƯA -> NẾU ĐÃ CÓ THÌ BỎ QUA
+      const existingQuiz = await prisma.quiz.findFirst({
+        where: {
+          OR: [{ shareCode: qItem.shareCode }, { title: qItem.title }],
+        },
+      });
+
+      if (existingQuiz) {
+        console.log(` -> Đề "${qItem.title}" (Mã: ${qItem.shareCode}) đã tồn tại -> BỎ QUA.`);
+        continue;
+      }
+
+      // Đọc file câu hỏi từ thư mục data
+      const filePath = path.join(process.cwd(), "data", col.folder, qItem.file);
+      if (!fs.existsSync(filePath)) {
+        console.warn(` -> Không tìm thấy file: ${filePath}`);
+        continue;
+      }
+
+      const fileContent = fs.readFileSync(filePath, "utf-8");
+      const parsedQuestions = parseRawText(fileContent);
+
+      if (parsedQuestions.length === 0) {
+        console.warn(` -> File ${qItem.file} không có câu hỏi hợp lệ.`);
+        continue;
+      }
+
+      // Tạo đề mới và lưu các câu hỏi vào Database
+      await prisma.quiz.create({
+        data: {
+          shareCode: qItem.shareCode,
+          title: qItem.title,
+          description: qItem.description,
+          totalQuestions: parsedQuestions.length,
+          isPublic: true,
+          collectionId: collectionRecord.id,
+          userId: adminUser.id,
+          editPasscode: col.editPasscode,
+          questions: {
+            create: parsedQuestions.map((q, idx) => ({
+              questionText: q.questionText,
+              orderIndex: idx + 1,
+              explanation: q.explanation || null,
+              options: q.options as any,
+            })),
+          },
+        } as any,
+      });
+
+      console.log(` -> Đã tạo mới thành công đề "${qItem.title}" (Mã: ${qItem.shareCode}) gồm ${parsedQuestions.length} câu.`);
+    }
+  }
 }
 
 main()

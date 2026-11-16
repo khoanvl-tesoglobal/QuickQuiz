@@ -5,6 +5,45 @@ Tất cả các thay đổi đáng chú ý của dự án FastQuiz sẽ được
 
 Phiên bản mới nhất sẽ luôn được cập nhật tự động lên đầu file.
 ---
+## [1.8.0] - 2026-11-16
+
+### Chuẩn Hóa Dữ Liệu Từ Vựng PDF, Xuất Data TXT & Tái Cấu Trúc Thư Mục Data
+- **Chuyển đổi bộ đề trắc nghiệm thành 10 file Data `.txt` trong `data/tieng-anh/`:**
+  - Chuyển đổi toàn bộ câu hỏi trắc nghiệm đã sinh sang định dạng văn bản chuẩn của QuickQuiz (`Câu X: ...`, 4 lựa chọn `A., B., C., D.`, đánh dấu `*` ở đáp án đúng và phần `Giải thích:`), sẵn sàng để người dùng tự nạp vào cơ sở dữ liệu.
+- **Cào lại toàn bộ 9 file PDF thành file JSON chuẩn 3 cột gốc:**
+  - Cấu trúc chuẩn xác: Cột 1 (`no` - STT), Cột 2 (`vocabulary` - từ tiếng Anh) và Cột 3 (`meaning` - nghĩa tiếng Việt).
+  - Xuất 10 file JSON tương ứng trong `data/tieng-anh/` (`T1-S3.json`, `T2-S2.json`, `T2-S3-Part1.json`, `T2-S3-Part2.json`, `T2-S3.json`, `T3-S1.json`, `T3-S2.json`, `T3-S3.json`, `T4-S1.json`, `T4-S2.json`, `T4-S3.json`).
+- **Nâng cấp tính năng Tạo Bộ Đề Tổng Hợp - Hỗ trợ nạp trực tiếp nhiều đề nhỏ & Batch Upload:**
+  - Bổ sung 2 tab lựa chọn song song trong `CreateCollectionForm`: **"Tải Lên Trực Tiếp"** và **"Chọn Đề Có Sẵn"**.
+  - **Hỗ trợ tải lên cùng lúc nhiều file (`multiple`):** Người dùng có thể kéo thả hoặc chọn đồng thời 5-20 file (`.txt`, `.xlsx`, `.csv`).
+  - **Hàng đợi xem trước (Upload Queue):** Cho phép sửa nhanh tên đề, xem số câu hỏi của từng file, bấm **"Thêm Toàn Bộ (N Đề)"** vào Bộ đề với 1 click hoặc chọn thêm từng đề riêng biệt.
+  - Tích hợp khung danh sách đề nhỏ đã nạp kèm tính năng **Sửa (Edit)** thông tin/câu hỏi và **Xóa (Delete)** đề con trước khi lưu.
+  - Cập nhật API `POST /api/collections` tự động sinh mã đề con và khởi tạo đồng thời toàn bộ các đề thi nhỏ cùng Bộ đề tổng hợp trong một lượt xử lý.
+  - Sửa cảnh báo Hydration Mismatch do thuộc tính tự điền của tiện ích mở rộng trình duyệt (`fdprocessedid`) bằng cách cấu hình `suppressHydrationWarning` trên các nút chuyển đổi và form tạo đề.
+- **Tách riêng dữ liệu JSON thô 3 cột sang `data/tieng-anh-raw/`:**
+  - Di chuyển toàn bộ các file JSON từ vựng nguyên bản từ PDF sang `data/tieng-anh-raw/`. Thư mục `data/tieng-anh/` chỉ lưu trữ 10 file `.txt` phục vụ làm đề thi.
+- **Di chuyển toàn bộ các file data từ `public/` sang `data/`:**
+  - Di chuyển `public/greenkitchen_quiz.txt` -> `data/greenkitchen_quiz.txt`.
+  - Di chuyển `public/mobile_engineer_interview_quiz.txt` -> `data/mobile_engineer_interview_quiz.txt`.
+  - Di chuyển tài liệu PDF `public/EN/` -> `data/EN/` để làm sạch tài nguyên tĩnh ở `public/`.
+- **Cập nhật `.gitignore` ẩn hoàn toàn toàn bộ thư mục `data/`:**
+  - Cấu hình bỏ qua toàn bộ thư mục `data/`, `*.pdf`, `public/EN/` và cache `tsconfig.tsbuildinfo`, đồng thời gỡ bỏ index (`git rm --cached`) của các file dữ liệu cũ để đảm bảo 100% dữ liệu không bị đẩy lên GitHub.
+
+
+
+
+## [1.7.0] - 2026-11-13
+
+### Lưu Trữ Bộ Đề Thành Thư Mục & Tự Động Nạp Dữ Liệu Bỏ Qua Đề Trùng
+- **Tổ chức lưu trữ ngân hàng câu hỏi theo Bộ Đề tại thư mục `data/`:**
+  - `data/mang-may-tinh/`: Gồm 3 file đề nhỏ (`01_mo_hinh_osi.txt`, `02_tcp_ip_va_dia_chi_ip.txt`, `03_thiet_bi_va_dich_vu_mang.txt`).
+  - `data/co-so-du-lieu-sql/`: Gồm 3 file đề nhỏ (`01_sql_co_ban.txt`, `02_sql_aggregate_group_by.txt`, `03_sql_join_va_thao_tac_bang.txt`).
+  - `data/lap-trinh-python/`: Gồm 3 file đề nhỏ (`01_python_co_ban_va_kieu_du_lieu.txt`, `02_python_cau_truc_dieu_khien.txt`, `03_python_ham_va_oop.txt`).
+  - Mỗi file tuân thủ định dạng chuẩn của QuickQuiz (câu hỏi, 4 đáp án A/B/C/D với dấu `*` ở đáp án đúng và phần giải thích chi tiết).
+- **Cơ chế nạp tự động thông minh (Seeding Logic) trong [database/seed.ts](file:///c:/Users/aaa/Pictures/SaveCode/QuickQuiz/database/seed.ts):**
+  - Tự động quét các thư mục bộ đề và nạp vào database.
+  - Kiểm tra nếu đề thi đã tồn tại trong cơ sở dữ liệu (`shareCode` hoặc `title`) thì **tự động bỏ qua (skip)**, không tạo đè hoặc làm trùng lặp dữ liệu.
+
 ## [1.6.6] - 2026-11-13
 
 ### Sửa Triệt Để Lỗi Nút Mở Khóa Sửa Đề & Hỗ Trợ Nhập PIN Cho Cả Đề Con Lẫn Đề Lẻ
