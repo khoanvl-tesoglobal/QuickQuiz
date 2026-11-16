@@ -153,8 +153,40 @@ export default function QuizRunner({ quizData, initialWrongQuestions }: QuizRunn
     ? initialWrongQuestions
     : quizData.questions;
 
-  // Cấu hình số lượng câu hỏi cần làm
-  const [questionCountInput, setQuestionCountInput] = useState<number>(basePool.length);
+  // Cấu hình số lượng câu hỏi cần làm (hỗ trợ nhập rỗng "" hoặc 0 để người dùng gõ số linh hoạt)
+  const [questionCountInput, setQuestionCountInput] = useState<number | string>(basePool.length);
+
+  // Chuyển đổi an toàn giá trị nhập sang số nguyên
+  const numericQuestionCount = typeof questionCountInput === "number"
+    ? questionCountInput
+    : (parseInt(questionCountInput, 10) || 0);
+
+  // Điều kiện hợp lệ để bắt đầu làm bài: số lượng câu hỏi > 0 và <= tổng số câu trong kho
+  const isValidQuestionCount = numericQuestionCount > 0 && numericQuestionCount <= basePool.length;
+
+  // Xử lý thay đổi số lượng câu hỏi: cho phép xóa hết về "" hoặc nhập số từ 0 đến tổng số câu
+  const handleQuestionCountChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const raw = e.target.value;
+    if (raw === "") {
+      setQuestionCountInput("");
+      return;
+    }
+    const val = parseInt(raw, 10);
+    if (isNaN(val)) {
+      setQuestionCountInput("");
+    } else {
+      // Giới hạn trong khoảng từ 0 đến số câu tối đa của ngân hàng
+      const clamped = Math.min(Math.max(val, 0), basePool.length);
+      setQuestionCountInput(clamped);
+    }
+  };
+
+  // Xử lý khi người dùng rời khỏi ô nhập (blur): nếu để trống thì tự động đưa về 0
+  const handleQuestionCountBlur = () => {
+    if (questionCountInput === "") {
+      setQuestionCountInput(0);
+    }
+  };
 
   // Cấu hình thời gian làm bài (Phút): 0 = Tự do (không đếm ngược)
   const [timeLimitMinutes, setTimeLimitMinutes] = useState<number>(0);
@@ -236,7 +268,9 @@ export default function QuizRunner({ quizData, initialWrongQuestions }: QuizRunn
 
   // Bắt đầu làm bài với số lượng câu và thời gian đã chọn
   const handleStartQuiz = (count?: number) => {
-    const finalCount = count || questionCountInput;
+    const targetCount = count !== undefined ? count : numericQuestionCount;
+    if (targetCount <= 0) return;
+    const finalCount = Math.min(targetCount, basePool.length);
     const prepared = prepareQuizQuestions(basePool, finalCount);
     setActiveQuestions(prepared);
     setCurrentIndex(0);
@@ -292,7 +326,7 @@ export default function QuizRunner({ quizData, initialWrongQuestions }: QuizRunn
 
   // Làm lại toàn bộ đề (xáo trộn ngẫu nhiên mới)
   const handleRetryAll = () => {
-    handleStartQuiz(questionCountInput);
+    handleStartQuiz(numericQuestionCount > 0 ? numericQuestionCount : basePool.length);
   };
 
   // Chỉ làm lại các câu đã làm sai
@@ -568,13 +602,12 @@ export default function QuizRunner({ quizData, initialWrongQuestions }: QuizRunn
                 <div className="flex items-center gap-2">
                   <input
                     type="number"
-                    min={1}
+                    min={0}
                     max={basePool.length}
                     value={questionCountInput}
-                    onChange={(e) => {
-                      const val = parseInt(e.target.value) || 1;
-                      setQuestionCountInput(Math.min(Math.max(val, 1), basePool.length));
-                    }}
+                    onChange={handleQuestionCountChange}
+                    onBlur={handleQuestionCountBlur}
+                    placeholder="0"
                     className="w-24 text-center font-bold text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl py-2 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
                   />
                   <button
@@ -585,6 +618,12 @@ export default function QuizRunner({ quizData, initialWrongQuestions }: QuizRunn
                     Làm tất cả ({basePool.length})
                   </button>
                 </div>
+                {/* Thông báo nhắc nhở khi số câu hỏi = 0 hoặc rỗng */}
+                {!isValidQuestionCount && (
+                  <p className="text-[11px] text-rose-500 dark:text-rose-400 font-medium mt-1">
+                    Vui lòng chọn từ 1 đến {basePool.length} câu để bắt đầu.
+                  </p>
+                )}
               </div>
 
               {/* 2. Thời gian làm bài (nằm bên cạnh, đơn vị Phút ở bên phải) */}
@@ -631,8 +670,14 @@ export default function QuizRunner({ quizData, initialWrongQuestions }: QuizRunn
         )}
 
         <button
-          onClick={() => handleStartQuiz(questionCountInput)}
-          className="w-full py-3.5 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-bold rounded-xl shadow-lg shadow-blue-500/25 transition-all hover:scale-[1.01] flex items-center justify-center gap-2"
+          type="button"
+          disabled={!isValidQuestionCount}
+          onClick={() => isValidQuestionCount && handleStartQuiz(numericQuestionCount)}
+          className={`w-full py-3.5 font-bold rounded-xl shadow-lg transition-all flex items-center justify-center gap-2 ${
+            isValidQuestionCount
+              ? "bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white shadow-blue-500/25 hover:scale-[1.01] cursor-pointer active:scale-100"
+              : "bg-slate-200 dark:bg-slate-800 text-slate-400 dark:text-slate-500 cursor-not-allowed shadow-none"
+          }`}
         >
           <span>Bắt Đầu Làm Bài Ngay</span>
           <ArrowRight className="w-5 h-5" />

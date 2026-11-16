@@ -5,6 +5,17 @@ Tất cả các thay đổi đáng chú ý của dự án FastQuiz sẽ được
 
 Phiên bản mới nhất sẽ luôn được cập nhật tự động lên đầu file.
 ---
+## [1.8.1] - 2026-11-16
+
+### Cải Thiện Trải Nghiệm Nhập Số Lượng Câu Hỏi (UX Input Count)
+- **Cho phép xóa trống hoặc nhập số câu hỏi về 0:**
+  - Cập nhật state quản lý `questionCountInput` hỗ trợ kiểu `number | string` trong `QuizRunner.tsx`, cho phép người dùng dùng phím Backspace xóa trắng ô nhập liệu mà không bị tự động ép về 1.
+  - Hỗ trợ nhập trực tiếp số 0 hoặc gõ số bất kỳ (ví dụ muốn 20 câu chỉ cần xóa hết rồi gõ trực tiếp 20) một cách tự nhiên mà không bị kẹt hay phải thao tác đảo con trỏ chuột.
+- **Tự động vô hiệu hóa nút "Bắt Đầu Làm Bài Ngay" khi số câu hỏi <= 0:**
+  - Nút chuyển sang trạng thái vô hiệu hóa (`disabled`, màu xám, con trỏ `cursor-not-allowed`, ngăn chặn kích hoạt làm bài) khi ô số lượng câu hỏi bằng 0 hoặc để trống.
+  - Bổ sung dòng thông báo nhắc nhở trực quan ngay dưới ô nhập: *"Vui lòng chọn từ 1 đến N câu để bắt đầu."*
+  - Tự động điền giá trị 0 khi người dùng xóa trắng và nhấp chuột ra ngoài ô nhập (`onBlur`).
+
 ## [1.8.0] - 2026-11-16
 
 ### Chuẩn Hóa Dữ Liệu Từ Vựng PDF, Xuất Data TXT & Tái Cấu Trúc Thư Mục Data
