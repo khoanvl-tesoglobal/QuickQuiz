@@ -5,6 +5,17 @@ Tất cả các thay đổi đáng chú ý của dự án FastQuiz sẽ được
 
 Phiên bản mới nhất sẽ luôn được cập nhật tự động lên đầu file.
 ---
+## [1.8.2] - 2026-11-30
+
+### Bổ Sung Nút Quay Lại Đề Thi Ban Đầu & Hỗ Trợ Câu Hỏi Nhiều Dòng
+- **Thêm nút "Quay Lại Đề Thi Ban Đầu" ở màn hình kết quả (`QuizResult.tsx`, `QuizRunner.tsx`):**
+  - Bổ sung callback `handleBackToSetup` trong `QuizRunner.tsx` để reset trạng thái bài làm và đưa người dùng trở về màn hình cấu hình số lượng câu hỏi & thời gian ban đầu.
+  - Hiển thị nút **"Quay Lại Đề Thi Ban Đầu"** ngay trên thẻ kết quả `QuizResult.tsx` để người dùng dễ dàng chọn lại số câu hoặc thời gian làm bài mà không cần tải lại trang.
+- **Hỗ trợ phân tích câu hỏi, đáp án và giải thích nhiều dòng (`lib/parser.ts`):**
+  - Nâng cấp hàm `parseRawText` để gom toàn bộ các dòng đứng trước đáp án đầu tiên (bao gồm cả trường hợp có dòng trống xen giữa) thành nội dung câu hỏi nhiều dòng thay vì chỉ đọc 1 dòng đầu tiên và bỏ qua câu hỏi.
+  - Hỗ trợ nội dung đáp án và phần `Giải thích:` kéo dài nhiều dòng, đồng thời giữ tương thích ngược với định dạng không có tiền tố `A./B./C./D.`.
+  - Bổ sung `whitespace-pre-line` khi hiển thị câu hỏi, đáp án và giải thích trong `QuizRunner.tsx` và `QuizResult.tsx` để giữ nguyên định dạng xuống dòng.
+
 ## [1.8.1] - 2026-11-16
 
 ### Cải Thiện Trải Nghiệm Nhập Số Lượng Câu Hỏi (UX Input Count)

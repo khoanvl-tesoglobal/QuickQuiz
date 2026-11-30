@@ -4,7 +4,7 @@ import { useEffect } from "react";
 import confetti from "canvas-confetti";
 import { QuizQuestion } from "@/lib/types";
 import { saveQuizAttempt } from "@/lib/storage";
-import { Trophy, RotateCcw, AlertCircle, ArrowLeft, CheckCircle2, XCircle, Share2 } from "lucide-react";
+import { Trophy, RotateCcw, AlertCircle, ArrowLeft, CheckCircle2, XCircle, Share2, History } from "lucide-react";
 import Link from "next/link";
 
 interface QuizResultProps {
@@ -17,6 +17,7 @@ interface QuizResultProps {
   allQuestions: QuizQuestion[];
   onRetryAll: () => void;
   onRetryWrongOnly: () => void;
+  onBackToSetup?: () => void;
 }
 
 export default function QuizResult({
@@ -29,6 +30,7 @@ export default function QuizResult({
   allQuestions,
   onRetryAll,
   onRetryWrongOnly,
+  onBackToSetup,
 }: QuizResultProps) {
   const percentage = Math.round((correctCount / (totalAnswered || 1)) * 100);
 
@@ -137,6 +139,17 @@ export default function QuizResult({
             </button>
           )}
 
+          {/* Nút quay lại màn hình cấu hình đề thi ban đầu */}
+          {onBackToSetup && (
+            <button
+              onClick={onBackToSetup}
+              className="w-full py-2.5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-semibold rounded-xl transition-colors flex items-center justify-center gap-2 text-sm"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              <span>Quay Lại Đề Thi Ban Đầu</span>
+            </button>
+          )}
+
           <div className="flex items-center gap-2 pt-2">
             <button
               onClick={handleShareLink}
@@ -149,7 +162,7 @@ export default function QuizResult({
               href="/history"
               className="flex-1 py-2.5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-semibold rounded-xl text-xs transition-colors flex items-center justify-center gap-1.5"
             >
-              <ArrowLeft className="w-3.5 h-3.5" />
+              <History className="w-3.5 h-3.5" />
               <span>Xem lịch sử</span>
             </Link>
           </div>
@@ -174,7 +187,7 @@ export default function QuizResult({
                   key={idx}
                   className="p-3 bg-rose-50/50 dark:bg-rose-950/20 border border-rose-200 dark:border-rose-900/40 rounded-xl space-y-1.5 text-xs"
                 >
-                  <p className="font-semibold text-slate-800 dark:text-slate-200">
+                  <p className="font-semibold text-slate-800 dark:text-slate-200 whitespace-pre-line">
                     Câu {idx + 1}: {q.questionText}
                   </p>
                   <p className="text-emerald-700 dark:text-emerald-400 font-medium">

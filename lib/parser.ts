@@ -11,57 +11,131 @@ export function hasDuplicateAnswers(options: { text: string }[]): boolean {
   return new Set(texts).size !== texts.length;
 }
 
+const OPTION_PREFIX_REGEX = /^\*?[A-Fa-f0-9][\.\)\:\-]\s+/;
+const EXPLANATION_REGEX = /^(?:giải\s*thích|explanation|ghi\s*chú)\s*[:\-]\s*(.*)$/i;
+
 /**
  * Phân tích dữ liệu văn bản thô (Text Format) thành danh sách câu hỏi
  */
 export function parseRawText(rawText: string): QuizQuestion[] {
   const questions: QuizQuestion[] = [];
   // Chuẩn hóa ký tự xuống dòng và tách các khối câu hỏi theo dòng trống
-  const blocks = rawText
+  const rawBlocks = rawText
     .replace(/\r\n/g, "\n")
     .replace(/\r/g, "\n")
     .split(/\n\s*\n+/)
     .map((b) => b.trim())
     .filter((b) => b.length > 0);
 
+  // Gộp các khối bị tách bởi dòng trống nếu khối sau bắt đầu ngay bằng đáp án (ví dụ: câu hỏi nhiều đoạn văn rồi mới tới A, B, C, D)
+  const blocks: string[] = [];
+  for (const block of rawBlocks) {
+    const lines = block.split("\n").map((l) => l.trim()).filter((l) => l.length > 0);
+    const firstLine = lines[0] || "";
+    const startsWithOption = OPTION_PREFIX_REGEX.test(firstLine) || firstLine.startsWith("*");
+
+    if (blocks.length > 0 && startsWithOption) {
+      const mergedParts: string[] = [block];
+      while (blocks.length > 0) {
+        const prevBlock = blocks[blocks.length - 1];
+        const prevLines = prevBlock.split("\n").map((l) => l.trim()).filter((l) => l.length > 0);
+        const prevHasOption = prevLines.some((l) => OPTION_PREFIX_REGEX.test(l) || l.startsWith("*"));
+        const prevHasExplain = prevLines.some((l) => EXPLANATION_REGEX.test(l));
+        if (!prevHasOption && !prevHasExplain) {
+          mergedParts.unshift(blocks.pop()!);
+          // Dừng lại nếu đã gặp dòng bắt đầu câu hỏi mới (Câu X: / Question X:)
+          if (/^(?:câu|question)\s*\d+[\.\:\-]\s*/i.test(prevLines[0] || "")) {
+            break;
+          }
+        } else {
+          break;
+        }
+      }
+      blocks.push(mergedParts.join("\n"));
+      continue;
+    }
+    blocks.push(block);
+  }
+
   for (const block of blocks) {
     const lines = block.split("\n").map((l) => l.trim()).filter((l) => l.length > 0);
     if (lines.length < 4) continue; // Phải có ít nhất 1 dòng câu hỏi + 3 dòng lựa chọn
 
+    // Tách các dòng giải thích ở cuối (nếu có) trước để đếm chính xác dòng đáp án
+    let firstExplainIdx = lines.findIndex((l) => EXPLANATION_REGEX.test(l));
+    const contentLines = firstExplainIdx !== -1 ? lines.slice(0, firstExplainIdx) : lines;
+    const explainLines = firstExplainIdx !== -1 ? lines.slice(firstExplainIdx) : [];
+
+    let explanation = "";
+    if (explainLines.length > 0) {
+      const firstMatch = explainLines[0].match(EXPLANATION_REGEX);
+      const firstPart = firstMatch ? firstMatch[1].trim() : "";
+      const restParts = explainLines.slice(1);
+      explanation = [firstPart, ...restParts].filter((p) => p.length > 0).join("\n");
+    }
+
+    // Kiểm tra xem khối này có dùng tiền tố lựa chọn chuẩn (A., B., *C., 1., ...) hay không
+    const prefixedIndices = contentLines
+      .map((l, idx) => (OPTION_PREFIX_REGEX.test(l) ? idx : -1))
+      .filter((idx) => idx !== -1);
+
     let questionText = "";
     const rawOptions: { text: string; isCorrect: boolean }[] = [];
-    let explanation = "";
 
-    for (let i = 0; i < lines.length; i++) {
-      const line = lines[i];
+    if (prefixedIndices.length >= 3) {
+      // Nếu có > 6 dòng khớp tiền tố (ví dụ đoạn hội thoại A:/B: nằm trong câu hỏi), lấy nhóm tiền tố cuối cùng (tối đa 6)
+      const optionStartIdx =
+        prefixedIndices.length > 6
+          ? prefixedIndices[prefixedIndices.length - 6]
+          : prefixedIndices[0];
 
-      // Kiểm tra dòng giải thích
-      const explainMatch = line.match(/^(?:giải\s*thích|explanation|ghi\s*chú)[:\s]+(.*)$/i);
-      if (explainMatch) {
-        explanation = explainMatch[1].trim();
-        continue;
+      // Gom toàn bộ các dòng đứng trước đáp án đầu tiên thành nội dung câu hỏi nhiều dòng
+      const qLines = contentLines.slice(0, optionStartIdx);
+      if (qLines.length > 0) {
+        qLines[0] = qLines[0].replace(/^(?:câu|question)\s*\d+[\.\:\-]\s*/i, "").trim();
+        questionText = qLines.filter((l) => l.length > 0).join("\n");
       }
 
-      // Dòng câu hỏi: là dòng đầu tiên không bắt đầu bằng dấu *
-      if (!questionText && !line.startsWith("*")) {
-        questionText = line.replace(/^(?:câu|question)\s*\d+[\.\:\-]\s*/i, "").trim();
-        continue;
-      }
+      // Phân tích từng đáp án (hỗ trợ đáp án kéo dài nhiều dòng)
+      for (let i = optionStartIdx; i < contentLines.length; i++) {
+        const line = contentLines[i];
+        const isNewPrefixedOption = OPTION_PREFIX_REGEX.test(line);
+        const isStarredLine = line.startsWith("*");
 
-      // CHỈ NHẬN DẤU * Ở ĐẦU MỖI DÒNG LỰA CHỌN ĐỂ ĐÁNH DẤU ĐÁP ÁN ĐÚNG
-      const isMarkedCorrect = line.startsWith("*");
-      let cleanLine = line;
-      if (isMarkedCorrect) {
-        cleanLine = cleanLine.substring(1).trim();
+        if (isNewPrefixedOption || isStarredLine) {
+          const isMarkedCorrect = isStarredLine;
+          let cleanLine = isMarkedCorrect ? line.substring(1).trim() : line;
+          const optText = cleanLine.replace(/^[A-Fa-f0-9][\.\)\:\-]\s*/, "").trim();
+          if (optText) {
+            rawOptions.push({
+              text: optText,
+              isCorrect: isMarkedCorrect,
+            });
+          }
+        } else if (rawOptions.length > 0) {
+          // Dòng tiếp nối của đáp án trước đó
+          rawOptions[rawOptions.length - 1].text += `\n${line}`;
+        }
       }
+    } else {
+      // Fallback cho định dạng không dùng tiền tố A./B./C./D. (chỉ dùng dấu * cho đáp án đúng)
+      for (let i = 0; i < contentLines.length; i++) {
+        const line = contentLines[i];
 
-      // Loại bỏ tiền tố lựa chọn (A., B., C., 1., 2...) nếu có
-      const optText = cleanLine.replace(/^[A-Fa-f0-9][\.\)\:\-]\s*/, "").trim();
-      if (optText) {
-        rawOptions.push({
-          text: optText,
-          isCorrect: isMarkedCorrect,
-        });
+        if (!questionText && !line.startsWith("*")) {
+          questionText = line.replace(/^(?:câu|question)\s*\d+[\.\:\-]\s*/i, "").trim();
+          continue;
+        }
+
+        const isMarkedCorrect = line.startsWith("*");
+        let cleanLine = isMarkedCorrect ? line.substring(1).trim() : line;
+        const optText = cleanLine.replace(/^[A-Fa-f0-9][\.\)\:\-]\s*/, "").trim();
+        if (optText) {
+          rawOptions.push({
+            text: optText,
+            isCorrect: isMarkedCorrect,
+          });
+        }
       }
     }
 

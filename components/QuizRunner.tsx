@@ -344,6 +344,19 @@ export default function QuizRunner({ quizData, initialWrongQuestions }: QuizRunn
     setIsQuizStarted(true);
   };
 
+  // Quay lại màn hình cấu hình đề thi ban đầu (chọn số lượng câu hỏi & thời gian)
+  const handleBackToSetup = () => {
+    setIsCompleted(false);
+    setIsQuizStarted(false);
+    setActiveQuestions([]);
+    setCurrentIndex(0);
+    setSelectedOptionId(null);
+    setIsAnswerChecked(false);
+    setCorrectCount(0);
+    setWrongCount(0);
+    setWrongQuestionsList([]);
+  };
+
   // Định dạng thời gian MM:SS cho bộ đếm ngược
   const formatTime = (secs: number) => {
     const m = Math.floor(secs / 60);
@@ -480,6 +493,7 @@ export default function QuizRunner({ quizData, initialWrongQuestions }: QuizRunn
           allQuestions={basePool}
           onRetryAll={handleRetryAll}
           onRetryWrongOnly={handleRetryWrongOnly}
+          onBackToSetup={handleBackToSetup}
         />
         {pinModalElement}
       </>
@@ -752,7 +766,7 @@ export default function QuizRunner({ quizData, initialWrongQuestions }: QuizRunn
           <span className="text-[11px] font-bold uppercase tracking-wider text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/60 px-2.5 py-1 rounded-md">
             Câu hỏi số {currentIndex + 1}
           </span>
-          <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white leading-snug pt-1">
+          <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white leading-snug pt-1 whitespace-pre-line">
             {currentQuestion.questionText}
           </h2>
         </div>
@@ -797,7 +811,7 @@ export default function QuizRunner({ quizData, initialWrongQuestions }: QuizRunn
                   }`}>
                     {letter}
                   </span>
-                  <span>{option.text}</span>
+                  <span className="whitespace-pre-line">{option.text}</span>
                 </div>
 
                 {isAnswerChecked && isCorrectOption && (
@@ -818,7 +832,7 @@ export default function QuizRunner({ quizData, initialWrongQuestions }: QuizRunn
               <HelpCircle className="w-4 h-4" />
               <span>Giải thích đáp án:</span>
             </div>
-            <p className="text-blue-900 dark:text-blue-200 pl-5">
+            <p className="text-blue-900 dark:text-blue-200 pl-5 whitespace-pre-line">
               {currentQuestion.explanation || "Đáp án chính xác đã được hệ thống ghi nhận."}
             </p>
           </div>
