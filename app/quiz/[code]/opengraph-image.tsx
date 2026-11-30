@@ -77,6 +77,8 @@ export default async function Image({ params }: { params: Promise<{ code: string
 
           <div
             style={{
+              display: "flex",
+              alignItems: "center",
               padding: "10px 22px",
               background: "rgba(59, 130, 246, 0.15)",
               border: "1px solid rgba(59, 130, 246, 0.4)",
@@ -88,7 +90,7 @@ export default async function Image({ params }: { params: Promise<{ code: string
               letterSpacing: "2px",
             }}
           >
-            MÃ ĐỀ: {cleanCode}
+            {`MÃ ĐỀ: ${cleanCode}`}
           </div>
         </div>
 
@@ -188,7 +190,7 @@ export default async function Image({ params }: { params: Promise<{ code: string
               boxShadow: "0 4px 14px rgba(37, 99, 235, 0.4)",
             }}
           >
-            Vào Làm Bài Ngay ➜
+            Vào Làm Bài Ngay →
           </div>
         </div>
       </div>

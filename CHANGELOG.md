@@ -5,6 +5,15 @@ Tất cả các thay đổi đáng chú ý của dự án FastQuiz sẽ được
 
 Phiên bản mới nhất sẽ luôn được cập nhật tự động lên đầu file.
 ---
+## [1.8.3] - 2026-11-30
+
+### Sửa Ảnh Preview Chia Sẻ Bộ Đề Trên Messenger / Mạng Xã Hội
+- **Thêm ảnh OpenGraph động cho Bộ Đề Tổng Hợp (`app/collection/[code]/opengraph-image.tsx`):**
+  - Tự động sinh ảnh thẻ preview 1200x630 PNG hiển thị logo QuickQuiz, mã Bộ Đề, tiêu đề Bộ Đề, tổng số đề thi và tổng số câu hỏi, khắc phục tình trạng Messenger/Facebook tự lấy ảnh mã QR trên trang làm ảnh đại diện link.
+  - Bổ sung `display: "flex"` cho thẻ mã đề/bộ đề và thay ký tự mũi tên `➜` bằng `→` trong cả `collection/[code]/opengraph-image.tsx` và `quiz/[code]/opengraph-image.tsx` để tránh lỗi render của `ImageResponse` (`@vercel/og`).
+- **Thêm Metadata động (`app/collection/[code]/layout.tsx`):**
+  - Xuất `generateMetadata` lấy tiêu đề và mô tả thực tế của Bộ Đề từ cơ sở dữ liệu cho thẻ `<title>` và `og:title` / `og:description`.
+
 ## [1.8.2] - 2026-11-30
 
 ### Bổ Sung Nút Quay Lại Đề Thi Ban Đầu & Hỗ Trợ Câu Hỏi Nhiều Dòng
