@@ -5,6 +5,20 @@ Tất cả các thay đổi đáng chú ý của dự án FastQuiz sẽ được
 
 Phiên bản mới nhất sẽ luôn được cập nhật tự động lên đầu file.
 ---
+## [1.9.0] - 2026-11-30
+
+### Hỗ Trợ Dark Mode / Light Mode Toàn Hệ Thống
+- **Thêm nút gạt Dark / Light Mode trên thanh điều hướng (`components/ThemeToggle.tsx`, `components/Navbar.tsx`):**
+  - Thiết kế nút gạt hình viên thuốc có biểu tượng Mặt Trời (`Sun`) và Mặt Trăng (`Moon`) trượt mượt trên thanh `<header>`.
+  - Tự động nhận diện giao diện theo hệ điều hành (OS `prefers-color-scheme`) ở lần truy cập đầu tiên; khi người dùng tự chuyển đổi sẽ lưu tùy chọn vào `localStorage` và đồng bộ giữa các tab.
+- **Chống nháy giao diện khi tải trang & đồng bộ CSS (`app/layout.tsx`, `app/globals.css`):**
+  - Chèn script khởi tạo theme inline trong `<head>` của `RootLayout` để gắn class `dark` lên `<html>` trước khi render (chống hiện tượng FOUC).
+  - Thay `@media (prefers-color-scheme: dark)` trong `globals.css` bằng `html.dark` kết hợp `color-scheme: light` / `dark` để đồng bộ cả thanh cuộn và các control gốc của trình duyệt (`<select>`, `<input>`).
+- **Rà soát & bổ sung biến thể `dark:` còn thiếu (`CreateCollectionForm.tsx`, `Navbar.tsx`, `QuizRunner.tsx`):**
+  - Bổ sung `dark:hover:text-white` cho các nút chuyển tab và nút hủy trong form tạo bộ đề tổng hợp, cùng màu chữ `dark:text-white` cho các ô nhập mật khẩu trong modal đổi mật khẩu.
+  - Sửa lỗi gõ thiếu tiền tố `dark:indigo-950/60` thành `dark:bg-indigo-950/60` trên badge liên kết Bộ Đề trong `QuizRunner.tsx` để chữ hiển thị rõ ràng trên nền tối.
+  - Dùng `next/script` (`strategy="beforeInteractive"`) trong `app/layout.tsx`, loại bỏ skeleton chờ hydrate trên `ThemeToggle.tsx` và cache nhẹ thông tin tài khoản ở `Navbar.tsx` để chuyển trang mượt hơn.
+
 ## [1.8.3] - 2026-11-30
 
 ### Sửa Ảnh Preview Chia Sẻ Bộ Đề Trên Messenger / Mạng Xã Hội

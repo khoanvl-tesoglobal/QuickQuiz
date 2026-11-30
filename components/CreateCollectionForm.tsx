@@ -511,7 +511,7 @@ export default function CreateCollectionForm() {
               className={`flex items-center gap-1.5 py-2 px-3.5 rounded-xl transition-all ${
                 subMode === "direct"
                   ? "bg-white dark:bg-slate-900 text-purple-600 dark:text-purple-400 shadow-sm"
-                  : "text-slate-600 dark:text-slate-400 hover:text-slate-900"
+                  : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
               }`}
             >
               <FilePlus2 className="w-4 h-4" />
@@ -524,7 +524,7 @@ export default function CreateCollectionForm() {
               className={`flex items-center gap-1.5 py-2 px-3.5 rounded-xl transition-all ${
                 subMode === "existing"
                   ? "bg-white dark:bg-slate-900 text-purple-600 dark:text-purple-400 shadow-sm"
-                  : "text-slate-600 dark:text-slate-400 hover:text-slate-900"
+                  : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
               }`}
             >
               <ListChecks className="w-4 h-4" />
@@ -982,7 +982,7 @@ export default function CreateCollectionForm() {
       <div className="flex items-center justify-end gap-3 pt-2">
         <Link
           href="/"
-          className="px-5 py-3 text-xs font-bold text-slate-600 hover:text-slate-900 dark:text-slate-300 rounded-2xl hover:bg-slate-100 dark:hover:bg-slate-800 transition-all"
+          className="px-5 py-3 text-xs font-bold text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white rounded-2xl hover:bg-slate-100 dark:hover:bg-slate-800 transition-all"
         >
           Hủy bỏ
         </Link>

@@ -1,4 +1,4 @@
-"use client";
+  "use client";
 
 import { useState, useEffect } from "react";
 import { createPortal } from "react-dom";
@@ -568,7 +568,7 @@ export default function QuizRunner({ quizData, initialWrongQuestions }: QuizRunn
               {quizData.collectionShareCode && (
                 <Link
                   href={`/collection/${quizData.collectionShareCode}`}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:indigo-950/60 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 rounded-lg transition-all border border-indigo-200 dark:border-indigo-800/80"
+                  className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/60 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 rounded-lg transition-all border border-indigo-200 dark:border-indigo-800/80"
                   title={`Đề thi nhỏ này thuộc Bộ Đề ${quizData.collectionShareCode}. Bấm để xem toàn bộ danh sách đề.`}
                 >
                   <Layers className="w-3.5 h-3.5" />

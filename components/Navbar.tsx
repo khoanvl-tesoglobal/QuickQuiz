@@ -21,6 +21,7 @@ import {
   EyeOff,
   Globe
 } from "lucide-react";
+import ThemeToggle from "./ThemeToggle";
 
 interface UserProfile {
   id: string;
@@ -51,24 +52,45 @@ export default function Navbar() {
     success: "",
   });
 
-  // Tải thông tin người dùng từ Cookie phiên làm việc
+  // Tải thông tin người dùng từ Cookie phiên làm việc (kèm cache sessionStorage để tránh nháy khi chuyển trang)
   useEffect(() => {
+    let mounted = true;
+    try {
+      const cached = sessionStorage.getItem("quickquiz_user_cache");
+      if (cached) {
+        setUser(JSON.parse(cached));
+        setIsLoadingUser(false);
+      }
+    } catch {
+      // Bỏ qua nếu không đọc được sessionStorage
+    }
+
     async function loadUser() {
       try {
         const res = await fetch("/api/auth/me");
         const data = await res.json();
+        if (!mounted) return;
         if (res.ok && data.user) {
           setUser(data.user);
+          try {
+            sessionStorage.setItem("quickquiz_user_cache", JSON.stringify(data.user));
+          } catch {}
         } else {
           setUser(null);
+          try {
+            sessionStorage.removeItem("quickquiz_user_cache");
+          } catch {}
         }
-      } catch (e) {
-        setUser(null);
+      } catch {
+        if (mounted) setUser(null);
       } finally {
-        setIsLoadingUser(false);
+        if (mounted) setIsLoadingUser(false);
       }
     }
     loadUser();
+    return () => {
+      mounted = false;
+    };
   }, [pathname]);
 
   const handleJoinQuiz = (e: React.FormEvent) => {
@@ -81,6 +103,9 @@ export default function Navbar() {
   const handleLogout = async () => {
     try {
       await fetch("/api/auth/logout", { method: "POST" });
+      try {
+        sessionStorage.removeItem("quickquiz_user_cache");
+      } catch {}
       setUser(null);
       setIsDropdownOpen(false);
       router.push("/");
@@ -212,6 +237,9 @@ export default function Navbar() {
                 <span>Admin</span>
               </Link>
             )}
+
+            {/* Nút gạt chuyển đổi Dark / Light Mode */}
+            <ThemeToggle />
 
             {/* Khu vực Tài Khoản Người Dùng */}
             {isLoadingUser ? (
@@ -359,7 +387,7 @@ export default function Navbar() {
                     value={oldPassword}
                     onChange={(e) => setOldPassword(e.target.value)}
                     placeholder="Nhập mật khẩu cũ..."
-                    className="w-full pl-3 pr-10 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-purple-500"
+                    className="w-full pl-3 pr-10 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-purple-500"
                     required
                   />
                   <button
@@ -383,7 +411,7 @@ export default function Navbar() {
                     value={newPassword}
                     onChange={(e) => setNewPassword(e.target.value)}
                     placeholder="Nhập mật khẩu mới..."
-                    className="w-full pl-3 pr-10 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-purple-500"
+                    className="w-full pl-3 pr-10 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-purple-500"
                     required
                   />
                   <button
@@ -407,7 +435,7 @@ export default function Navbar() {
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
                     placeholder="Nhập lại mật khẩu mới..."
-                    className="w-full pl-3 pr-10 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-purple-500"
+                    className="w-full pl-3 pr-10 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-purple-500"
                     required
                   />
                   <button
