@@ -289,154 +289,20 @@ export default function CollectionDetailPage() {
           </button>
         )}
 
-        {/* Badge xác nhận đã mở khóa quyền Quản Trị + Xem/Sao chép/Đặt mã PIN */}
+        {/* Badge xác nhận đã mở khóa quyền Quản Trị */}
         {collection.isOwner && (
-          <div className="flex flex-wrap items-center gap-2">
-            {collection.editPasscode ? (
-              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-50 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300 text-xs font-semibold border border-amber-200 dark:border-amber-800/60 shadow-sm">
-                <KeyRound className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 shrink-0" />
-                <span>PIN:</span>
-                <span className="font-mono font-bold tracking-wider">
-                  {showPinValue ? collection.editPasscode : "••••••"}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setShowPinValue((v) => !v)}
-                  className="p-0.5 rounded hover:bg-amber-200/60 dark:hover:bg-amber-800/50 transition-colors"
-                  title={showPinValue ? "Ẩn mã PIN" : "Hiện mã PIN"}
-                >
-                  {showPinValue ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    navigator.clipboard.writeText(collection.editPasscode || "");
-                    setCopiedPin(true);
-                    setTimeout(() => setCopiedPin(false), 2000);
-                  }}
-                  className="p-0.5 rounded hover:bg-amber-200/60 dark:hover:bg-amber-800/50 transition-colors"
-                  title="Sao chép mã PIN để chia sẻ"
-                >
-                  {copiedPin ? <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
-                </button>
-                {collection.canDelete && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setNewPinInput(collection.editPasscode || "");
-                      setIsEditingPin(true);
-                    }}
-                    className="ml-0.5 text-[11px] underline hover:text-amber-950 dark:hover:text-amber-100"
-                    title="Đổi mã PIN bộ đề"
-                  >
-                    Đổi
-                  </button>
-                )}
-              </div>
-            ) : (
-              collection.canDelete && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setNewPinInput("");
-                    setIsEditingPin(true);
-                  }}
-                  className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-50 dark:bg-amber-950/50 hover:bg-amber-100 dark:hover:bg-amber-900/50 text-amber-700 dark:text-amber-300 text-xs font-bold border border-amber-200 dark:border-amber-800/60 shadow-sm transition-colors"
-                  title="Đặt mã PIN quản trị để chia sẻ cho bạn bè cùng sửa đề"
-                >
-                  <KeyRound className="w-3.5 h-3.5" />
-                  <span>Đặt mã PIN chia sẻ</span>
-                </button>
-              )
-            )}
-
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 text-xs font-bold border border-emerald-200 dark:border-emerald-800/60 shadow-sm">
-              <ShieldCheck className="w-3.5 h-3.5" />
-              <span>Đã mở khóa quyền Quản Trị</span>
-            </span>
-          </div>
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 text-xs font-bold border border-emerald-200 dark:border-emerald-800/60 shadow-sm">
+            <ShieldCheck className="w-3.5 h-3.5" />
+            <span>Đã mở khóa quyền Quản Trị</span>
+          </span>
         )}
       </div>
-
-      {/* Form đặt/đổi mã PIN nhanh cho tác giả hoặc Admin */}
-      {isEditingPin && collection.isOwner && (
-        <form
-          onSubmit={async (e) => {
-            e.preventDefault();
-            setIsSavingPin(true);
-            try {
-              const cleanPin = newPinInput.trim().toUpperCase();
-              const res = await fetch(`/api/collections/${code}`, {
-                method: "PUT",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ editPasscode: cleanPin || null }),
-              });
-              const data = await res.json();
-              if (!res.ok) {
-                alert(data.error || "Không thể cập nhật mã PIN");
-                return;
-              }
-              const updatedPin = data.collection?.editPasscode ?? (cleanPin || null);
-              setCollection((prev) =>
-                prev
-                  ? {
-                      ...prev,
-                      hasEditPasscode: !!updatedPin,
-                      editPasscode: updatedPin,
-                    }
-                  : prev
-              );
-              if (updatedPin) {
-                localStorage.setItem(`collection_pin_${code}`, updatedPin);
-              } else {
-                localStorage.removeItem(`collection_pin_${code}`);
-              }
-              setShowPinValue(true);
-              setIsEditingPin(false);
-            } catch {
-              alert("Lỗi kết nối khi cập nhật mã PIN.");
-            } finally {
-              setIsSavingPin(false);
-            }
-          }}
-          className="bg-amber-50/80 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/60 rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-3 animate-pop"
-        >
-          <div className="flex items-center gap-2 text-xs font-semibold text-amber-900 dark:text-amber-200">
-            <KeyRound className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
-            <span>Mã PIN Bộ Đề (để trống nếu muốn xóa PIN):</span>
-          </div>
-          <div className="flex items-center gap-2">
-            <input
-              type="text"
-              value={newPinInput}
-              onChange={(e) => setNewPinInput(e.target.value.toUpperCase())}
-              placeholder="VD: NET2026"
-              maxLength={20}
-              className="px-3 py-1.5 text-xs font-mono font-bold uppercase bg-white dark:bg-slate-900 border border-amber-300 dark:border-amber-700 rounded-xl text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-amber-500 w-36"
-            />
-            <button
-              type="submit"
-              disabled={isSavingPin}
-              className="px-3.5 py-1.5 bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold rounded-xl transition-colors disabled:opacity-50"
-            >
-              {isSavingPin ? "Đang lưu..." : "Lưu PIN"}
-            </button>
-            <button
-              type="button"
-              onClick={() => setIsEditingPin(false)}
-              className="px-3 py-1.5 bg-slate-200/70 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 text-xs font-semibold rounded-xl transition-colors"
-            >
-              Hủy
-            </button>
-          </div>
-        </form>
-      )}
 
       {/* Header Banner Bộ đề lớn - Tinh gọn, chiều cao thấp vừa vặn */}
       <div className="relative overflow-hidden bg-gradient-to-br from-purple-700 via-indigo-700 to-blue-800 rounded-3xl p-5 sm:p-6 text-white shadow-lg shadow-purple-500/10 space-y-3">
         <div className="relative z-10 space-y-2.5">
-          {/* Hàng 1: Badge + Mã đề + Nút chia sẻ */}
-          <div className="flex flex-wrap items-center justify-between gap-2">
+          {/* Hàng 1: Badge + Mã đề + Nút chia sẻ & Nút xem/sửa PIN */}
+          <div className="flex flex-wrap items-start justify-between gap-2">
             <div className="flex items-center gap-2">
               <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-white/20 backdrop-blur-md text-white text-[11px] font-bold tracking-wide uppercase">
                 <Layers className="w-3 h-3 text-purple-200" />
@@ -460,14 +326,60 @@ export default function CollectionDetailPage() {
               </div>
             </div>
 
-            <button
-              type="button"
-              onClick={handleCopyLink}
-              className="inline-flex items-center gap-1.5 px-3 py-1 bg-white/15 hover:bg-white/25 backdrop-blur-md text-white font-bold text-xs rounded-xl transition-all"
-            >
-              {copied ? <Check className="w-3.5 h-3.5 text-emerald-300" /> : <Share2 className="w-3.5 h-3.5" />}
-              <span>{copied ? "Đã sao chép!" : "Chia sẻ Bộ đề"}</span>
-            </button>
+            <div className="flex flex-col items-end gap-1.5">
+              <button
+                type="button"
+                onClick={handleCopyLink}
+                className="inline-flex items-center gap-1.5 px-3 py-1 bg-white/15 hover:bg-white/25 backdrop-blur-md text-white font-bold text-xs rounded-xl transition-all"
+              >
+                {copied ? <Check className="w-3.5 h-3.5 text-emerald-300" /> : <Share2 className="w-3.5 h-3.5" />}
+                <span>{copied ? "Đã sao chép!" : "Chia sẻ Bộ đề"}</span>
+              </button>
+
+              {/* Thanh xem & chỉnh sửa mã PIN tối giản nằm ngay dưới nút Chia sẻ Bộ đề */}
+              {collection.isOwner && (
+                <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-black/25 backdrop-blur-md border border-white/15 text-white text-xs">
+                  <KeyRound className="w-3.5 h-3.5 text-amber-300 shrink-0" />
+                  {showPinValue && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (!collection.editPasscode) return;
+                        navigator.clipboard.writeText(collection.editPasscode);
+                        setCopiedPin(true);
+                        setTimeout(() => setCopiedPin(false), 1800);
+                      }}
+                      className="font-mono font-bold tracking-wider text-amber-200 hover:text-white transition-colors flex items-center gap-1"
+                      title={collection.editPasscode ? "Bấm để sao chép mã PIN" : "Chưa đặt mã PIN"}
+                    >
+                      <span>{collection.editPasscode || "Chưa đặt"}</span>
+                      {copiedPin && <Check className="w-3 h-3 text-emerald-300" />}
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setShowPinValue((v) => !v)}
+                    className="p-0.5 rounded hover:bg-white/15 text-purple-100 hover:text-white transition-colors"
+                    title={showPinValue ? "Ẩn mã PIN" : "Xem mã PIN"}
+                  >
+                    {showPinValue ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                  </button>
+                  {collection.canDelete && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setNewPinInput(collection.editPasscode || "");
+                        setIsEditingPin(true);
+                      }}
+                      className="p-0.5 rounded hover:bg-white/15 text-purple-100 hover:text-white transition-colors"
+                      title="Chỉnh sửa mã PIN bộ đề"
+                    >
+                      <Edit3 className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
           </div>
 
           {/* Tiêu đề & Mô tả */}
@@ -737,6 +649,111 @@ export default function CollectionDetailPage() {
                       <ShieldCheck className="w-3.5 h-3.5" />
                       <span>Mở Khóa Quản Trị</span>
                     </>
+                  )}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>,
+        document.body
+      )}
+
+      {/* Hộp thoại nhỏ đặt/chỉnh sửa mã PIN Bộ Đề */}
+      {isEditingPin && collection.isOwner && mounted && createPortal(
+        <div className="fixed inset-0 z-[999] flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-md animate-fade-in">
+          <div className="relative w-full max-w-sm bg-white dark:bg-slate-900 rounded-3xl p-6 shadow-2xl border border-amber-200/70 dark:border-amber-800/40 space-y-5 animate-pop">
+            <button
+              type="button"
+              onClick={() => setIsEditingPin(false)}
+              className="absolute top-4 right-4 p-1.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+              title="Đóng hộp thoại"
+            >
+              <X className="w-4 h-4" />
+            </button>
+
+            <div className="text-center space-y-2">
+              <div className="w-12 h-12 mx-auto rounded-2xl bg-amber-100 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 flex items-center justify-center border border-amber-200 dark:border-amber-800/60">
+                <KeyRound className="w-6 h-6" />
+              </div>
+              <h3 className="font-extrabold text-base text-slate-900 dark:text-white">
+                Chỉnh Sửa Mã PIN Bộ Đề
+              </h3>
+              <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+                Nhập mã PIN mới để chia sẻ quyền quản lý cho bạn bè (để trống nếu muốn xóa PIN).
+              </p>
+            </div>
+
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                setIsSavingPin(true);
+                try {
+                  const cleanPin = newPinInput.trim().toUpperCase();
+                  const res = await fetch(`/api/collections/${code}`, {
+                    method: "PUT",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ editPasscode: cleanPin || null }),
+                  });
+                  const data = await res.json();
+                  if (!res.ok) {
+                    alert(data.error || "Không thể cập nhật mã PIN");
+                    return;
+                  }
+                  const updatedPin = data.collection?.editPasscode ?? (cleanPin || null);
+                  setCollection((prev) =>
+                    prev
+                      ? {
+                          ...prev,
+                          hasEditPasscode: !!updatedPin,
+                          editPasscode: updatedPin,
+                        }
+                      : prev
+                  );
+                  if (updatedPin) {
+                    localStorage.setItem(`collection_pin_${code}`, updatedPin);
+                  } else {
+                    localStorage.removeItem(`collection_pin_${code}`);
+                  }
+                  setShowPinValue(true);
+                  setIsEditingPin(false);
+                } catch {
+                  alert("Lỗi kết nối khi cập nhật mã PIN.");
+                } finally {
+                  setIsSavingPin(false);
+                }
+              }}
+              className="space-y-4"
+            >
+              <input
+                type="text"
+                value={newPinInput}
+                onChange={(e) => setNewPinInput(e.target.value.toUpperCase())}
+                placeholder="VD: LTMMT123"
+                maxLength={20}
+                autoFocus
+                className="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-800/80 border-2 border-slate-200 dark:border-slate-700 rounded-2xl text-center font-mono text-base font-bold tracking-widest text-slate-900 dark:text-white placeholder:text-slate-400 placeholder:tracking-normal placeholder:font-sans placeholder:font-normal focus:outline-none focus:border-amber-500 uppercase"
+              />
+
+              <div className="flex items-center gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => setIsEditingPin(false)}
+                  className="flex-1 py-2.5 px-4 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition-colors"
+                >
+                  Hủy
+                </button>
+                <button
+                  type="submit"
+                  disabled={isSavingPin}
+                  className="flex-1 py-2.5 px-4 text-xs font-bold text-white bg-amber-600 hover:bg-amber-700 rounded-xl shadow-md shadow-amber-500/20 transition-all disabled:opacity-50 flex items-center justify-center gap-1.5"
+                >
+                  {isSavingPin ? (
+                    <>
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      <span>Đang lưu...</span>
+                    </>
+                  ) : (
+                    <span>Lưu Mã PIN</span>
                   )}
                 </button>
               </div>

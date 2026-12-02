@@ -3,7 +3,6 @@
 import { useState, useEffect } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { QuizQuestion, QuizData } from "@/lib/types";
 import { prepareQuizQuestions } from "@/lib/shuffle";
 import { soundFx } from "@/lib/sound";
@@ -18,7 +17,6 @@ import {
   CheckCircle, 
   XCircle, 
   Edit3, 
-  Trash2, 
   Loader2,
   Volume2,
   VolumeX,
@@ -29,10 +27,7 @@ import {
   ShieldCheck,
   Lock,
   AlertCircle,
-  Layers,
-  Eye,
-  EyeOff,
-  Copy
+  Layers
 } from "lucide-react";
 import QuizResult from "./QuizResult";
 import QuizContent from "./QuizContent";
@@ -43,15 +38,10 @@ interface QuizRunnerProps {
 }
 
 export default function QuizRunner({ quizData, initialWrongQuestions }: QuizRunnerProps) {
-  const router = useRouter();
-  const [isDeleting, setIsDeleting] = useState(false);
   const [isMuted, setIsMuted] = useState(soundFx.isMuted());
 
   // Quản lý quyền chỉnh sửa & Mở khóa bằng mã PIN
   const [isOwner, setIsOwner] = useState<boolean>(Boolean(quizData.isOwner));
-  const [ownerPasscode, setOwnerPasscode] = useState<string | null>(quizData.editPasscode || null);
-  const [showOwnerPin, setShowOwnerPin] = useState<boolean>(false);
-  const [copiedOwnerPin, setCopiedOwnerPin] = useState<boolean>(false);
   const [showPinModal, setShowPinModal] = useState<boolean>(false);
   const [pinInput, setPinInput] = useState<string>("");
   const [pinError, setPinError] = useState<string>("");
@@ -75,7 +65,6 @@ export default function QuizRunner({ quizData, initialWrongQuestions }: QuizRunn
         .then((data) => {
           if (data.quiz?.isOwner) {
             setIsOwner(true);
-            setOwnerPasscode(data.quiz?.editPasscode || activePin || null);
           }
         })
         .catch(() => {});
@@ -106,7 +95,6 @@ export default function QuizRunner({ quizData, initialWrongQuestions }: QuizRunn
 
       if (data.quiz?.isOwner) {
         setIsOwner(true);
-        setOwnerPasscode(data.quiz?.editPasscode || cleanPin);
         if (quizData.shareCode) {
           localStorage.setItem(`quiz_pin_${quizData.shareCode}`, cleanPin);
         }
@@ -129,33 +117,6 @@ export default function QuizRunner({ quizData, initialWrongQuestions }: QuizRunn
   const handleToggleMute = () => {
     const muted = soundFx.toggleMute();
     setIsMuted(muted);
-  };
-
-  // Xử lý xóa đề thi (Tác giả hoặc Admin)
-  const handleDeleteQuiz = async () => {
-    if (!quizData.shareCode && !quizData.id) return;
-    const confirmDelete = window.confirm(
-      `Bạn có chắc chắn muốn xóa vĩnh viễn bộ đề "${quizData.title}" không?\nThao tác này sẽ xóa toàn bộ câu hỏi và không thể hoàn tác.`
-    );
-    if (!confirmDelete) return;
-
-    setIsDeleting(true);
-    try {
-      const codeToDelete = quizData.shareCode || quizData.id;
-      const res = await fetch(`/api/quizzes/${codeToDelete}`, {
-        method: "DELETE",
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.error || "Không thể xóa bộ đề thi");
-      }
-      alert("Đã xóa bộ đề thi thành công!");
-      router.push("/");
-      router.refresh();
-    } catch (err: any) {
-      alert(err.message || "Lỗi khi xóa bộ đề");
-      setIsDeleting(false);
-    }
   };
 
   // Ngân hàng câu hỏi gốc
@@ -575,41 +536,6 @@ export default function QuizRunner({ quizData, initialWrongQuestions }: QuizRunn
                 </Link>
               )}
 
-              {/* Hiển thị mã PIN cho chủ sở hữu/đã mở khóa để dễ xem và chia sẻ */}
-              {isOwner && ownerPasscode && (
-                <span className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800/70 rounded-lg shadow-sm">
-                  <KeyRound className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 shrink-0" />
-                  <span>PIN:</span>
-                  <span className="font-mono font-bold">
-                    {showOwnerPin ? ownerPasscode : "••••••"}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setShowOwnerPin((v) => !v)}
-                    className="p-0.5 rounded hover:bg-amber-200/60 dark:hover:bg-amber-800/50 transition-colors"
-                    title={showOwnerPin ? "Ẩn mã PIN" : "Hiện mã PIN"}
-                  >
-                    {showOwnerPin ? <EyeOff className="w-3 h-3" /> : <Eye className="w-3 h-3" />}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      navigator.clipboard.writeText(ownerPasscode);
-                      setCopiedOwnerPin(true);
-                      setTimeout(() => setCopiedOwnerPin(false), 2000);
-                    }}
-                    className="p-0.5 rounded hover:bg-amber-200/60 dark:hover:bg-amber-800/50 transition-colors"
-                    title="Sao chép mã PIN để chia sẻ"
-                  >
-                    {copiedOwnerPin ? (
-                      <Check className="w-3 h-3 text-emerald-600 dark:text-emerald-400" />
-                    ) : (
-                      <Copy className="w-3 h-3" />
-                    )}
-                  </button>
-                </span>
-              )}
-
               {/* Nếu chưa là Owner: CẢ ĐỀ LẺ LẪN ĐỀ CON BÊN TRONG BỘ ĐỀ ĐỀU CÓ NÚT "Mở khóa sửa đề" */}
               {!isOwner && (
                 <button
@@ -636,22 +562,6 @@ export default function QuizRunner({ quizData, initialWrongQuestions }: QuizRunn
                   <Layers className="w-3.5 h-3.5" />
                   <span>Bộ đề: {quizData.collectionShareCode}</span>
                 </Link>
-              )}
-              {quizData.canDelete && (
-                <button
-                  type="button"
-                  onClick={handleDeleteQuiz}
-                  disabled={isDeleting}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/50 hover:bg-rose-100 dark:hover:bg-rose-900/50 rounded-lg transition-colors"
-                  title="Xóa bộ đề thi này (chỉ người tạo hoặc Admin)"
-                >
-                  {isDeleting ? (
-                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                  ) : (
-                    <Trash2 className="w-3.5 h-3.5" />
-                  )}
-                  <span>Xóa đề</span>
-                </button>
               )}
             </div>
           )}

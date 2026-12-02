@@ -5,6 +5,15 @@ Tất cả các thay đổi đáng chú ý của dự án FastQuiz sẽ được
 
 Phiên bản mới nhất sẽ luôn được cập nhật tự động lên đầu file.
 ---
+## [1.9.4] - 2026-12-02
+
+### Tinh Gọn Giao Diện Đề Thi & Đưa Thanh Xem/Sửa PIN Xuống Dưới Chia Sẻ Bộ Đề
+- **Tinh gọn hàng badge trên màn hình đề thi (`components/QuizRunner.tsx`):**
+  - Gỡ bỏ badge `PIN` và nút `Xóa đề` khỏi màn hình thông tin đề thi để giao diện gọn gàng, tập trung vào `Mã đề`, `Sửa đề` và liên kết `Bộ đề`.
+- **Đưa thanh PIN tối giản xuống dưới nút Chia sẻ Bộ đề (`app/collection/[code]/page.tsx`):**
+  - Gỡ badge PIN khỏi thanh điều hướng phía trên của trang Bộ Đề.
+  - Hiển thị khung PIN tối giản ngay bên dưới nút **Chia sẻ Bộ đề** gồm biểu tượng chìa khóa, icon con mắt (bấm để xem/ẩn và chạm vào mã để sao chép) và icon chỉnh sửa (bấm để mở hộp thoại nhỏ đổi/đặt mã PIN trực tiếp).
+
 ## [1.9.3] - 2026-12-02
 
 ### Khóa Tạo Đề Đơn Trong Bộ Đề & Hiển Thị / Chia Sẻ Mã PIN Cho Chủ Sở Hữu
