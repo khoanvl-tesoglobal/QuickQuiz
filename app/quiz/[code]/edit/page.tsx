@@ -26,7 +26,45 @@ export default function EditQuizPage({
 
       const cleanCode = code.toUpperCase().trim();
 
-      // 1. Kiểm tra trong bộ nhớ IndexedDB cục bộ trước
+      // 1. Ưu tiên truy vấn từ API PostgreSQL với cờ forEdit=true để lấy quyền chủ sở hữu & mã PIN đầy đủ
+      if (!cleanCode.startsWith("LOCAL-")) {
+        try {
+          const savedQuizPin = typeof window !== "undefined" ? localStorage.getItem(`quiz_pin_${cleanCode}`) : null;
+          let headers: Record<string, string> = {};
+          if (savedQuizPin) {
+            headers["x-edit-passcode"] = savedQuizPin;
+          }
+
+          let res = await fetch(`/api/quizzes/${cleanCode}?forEdit=true`, { headers });
+          let data = await res.json();
+
+          // Nếu đề con thuộc bộ đề và chưa có quyền, thử dùng mã PIN bộ đề cha đã lưu trong máy
+          if (res.ok && data.quiz && !data.quiz.isOwner && data.quiz.collectionShareCode) {
+            const savedColPin = localStorage.getItem(`collection_pin_${data.quiz.collectionShareCode}`);
+            if (savedColPin) {
+              res = await fetch(`/api/quizzes/${cleanCode}?forEdit=true`, {
+                headers: { "x-edit-passcode": savedColPin },
+              });
+              data = await res.json();
+            }
+          }
+
+          if (res.ok && data.quiz) {
+            if (!data.quiz.isOwner && !data.quiz.hasEditPasscode) {
+              setError("Bạn không có quyền chỉnh sửa bộ đề này. Chỉ tác giả tạo đề hoặc Quản trị viên mới có quyền sửa.");
+              setLoading(false);
+              return;
+            }
+            setQuizData(data.quiz);
+            setLoading(false);
+            return;
+          }
+        } catch {
+          // Nếu lỗi mạng, fallback sang IndexedDB bên dưới
+        }
+      }
+
+      // 2. Fallback: Kiểm tra trong bộ nhớ IndexedDB cục bộ (dành cho đề tạo offline)
       try {
         const foundLocal = await getLocalQuizByCode(cleanCode);
         if (foundLocal) {
@@ -38,43 +76,8 @@ export default function EditQuizPage({
         console.warn("Không thể đọc từ IndexedDB:", e);
       }
 
-      // 2. Truy vấn từ API PostgreSQL với cờ forEdit=true để không tăng playCount
-      try {
-        const savedQuizPin = typeof window !== "undefined" ? localStorage.getItem(`quiz_pin_${cleanCode}`) : null;
-        let headers: Record<string, string> = {};
-        if (savedQuizPin) {
-          headers["x-edit-passcode"] = savedQuizPin;
-        }
-
-        let res = await fetch(`/api/quizzes/${cleanCode}?forEdit=true`, { headers });
-        let data = await res.json();
-
-        // Nếu đề con thuộc bộ đề và chưa có quyền, thử dùng mã PIN bộ đề cha đã lưu trong máy
-        if (res.ok && data.quiz && !data.quiz.isOwner && data.quiz.collectionShareCode) {
-          const savedColPin = localStorage.getItem(`collection_pin_${data.quiz.collectionShareCode}`);
-          if (savedColPin) {
-            res = await fetch(`/api/quizzes/${cleanCode}?forEdit=true`, {
-              headers: { "x-edit-passcode": savedColPin },
-            });
-            data = await res.json();
-          }
-        }
-
-        if (res.ok && data.quiz) {
-          if (!data.quiz.isOwner && !data.quiz.hasEditPasscode) {
-            setError("Bạn không có quyền chỉnh sửa bộ đề này. Chỉ tác giả tạo đề hoặc Quản trị viên mới có quyền sửa.");
-            setLoading(false);
-            return;
-          }
-          setQuizData(data.quiz);
-        } else {
-          setError(data.error || "Không tìm thấy bộ đề trắc nghiệm này để chỉnh sửa.");
-        }
-      } catch (err: any) {
-        setError("Không thể kết nối đến máy chủ lấy thông tin bộ đề.");
-      } finally {
-        setLoading(false);
-      }
+      setError("Không tìm thấy bộ đề trắc nghiệm này để chỉnh sửa.");
+      setLoading(false);
     }
 
     loadQuizForEdit();

@@ -77,6 +77,8 @@ export async function GET(
         coverImage: collection.coverImage,
         isPublic: collection.isPublic,
         hasEditPasscode: !!collection.editPasscode,
+        // Chỉ trả về mã PIN thực tế cho người có quyền sở hữu/đã mở khóa để xem và chia sẻ
+        editPasscode: isOwner ? (collection.editPasscode || null) : null,
         isOwner,
         canDelete,
         totalQuestions,
@@ -161,7 +163,11 @@ export async function PUT(
     return NextResponse.json({
       success: true,
       message: "Cập nhật bộ đề tổng hợp thành công",
-      collection: safeCollection,
+      collection: {
+        ...safeCollection,
+        hasEditPasscode: !!updated.editPasscode,
+        editPasscode: updated.editPasscode || null,
+      },
     });
   } catch (error: any) {
     console.error("Lỗi khi cập nhật bộ đề tổng hợp:", error);

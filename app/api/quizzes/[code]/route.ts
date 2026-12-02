@@ -103,6 +103,8 @@ export async function GET(
         collectionId: quizObj.collectionId || null,
         collectionShareCode: quizObj.collection?.shareCode || null,
         hasEditPasscode: !!(quizObj.editPasscode || quizObj.collection?.editPasscode),
+        // Chỉ trả mã PIN cho người có quyền sở hữu/đã mở khóa để xem và chia sẻ cho bạn bè
+        editPasscode: isOwner ? (quizObj.editPasscode || quizObj.collection?.editPasscode || null) : null,
         isOwner,
         canDelete,
         createdAt: quiz.createdAt.toISOString(),
@@ -168,11 +170,12 @@ export async function PUT(
     }
 
     const body = await req.json();
-    const { title, description, questions, editPasscode, isPublic } = body as {
+    const { title, description, questions, editPasscode, newEditPasscode, isPublic } = body as {
       title: string;
       description?: string;
       questions: any[];
       editPasscode?: string;
+      newEditPasscode?: string;
       isPublic?: boolean;
     };
 
@@ -234,6 +237,7 @@ export async function PUT(
       });
 
       // 2. Cập nhật thông tin đề và tạo mới danh sách câu hỏi
+      const canUpdatePasscode = isAdmin || isAuthor;
       await tx.quiz.update({
         where: { id: existingQuiz.id },
         data: {
@@ -241,6 +245,9 @@ export async function PUT(
           description: description?.trim() || null,
           totalQuestions: questions.length,
           isPublic: isPublic !== undefined ? isPublic : existingObj.isPublic ?? true,
+          ...(canUpdatePasscode && newEditPasscode !== undefined
+            ? { editPasscode: newEditPasscode.trim() ? newEditPasscode.trim().toUpperCase() : null }
+            : {}),
           updatedAt: new Date(),
           questions: {
             create: questions.map((q, idx) => ({

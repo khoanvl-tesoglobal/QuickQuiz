@@ -74,7 +74,13 @@ export default function QuizEditor({ initialQuiz, code }: QuizEditorProps) {
         }
       }
 
-      // 2. Kiểm tra trong IndexedDB
+      // 2. Kiểm tra mã PIN được trả về từ API cho chủ sở hữu (Admin / Tác giả)
+      if (initialQuiz.editPasscode) {
+        setEditPasscode(initialQuiz.editPasscode);
+        return;
+      }
+
+      // 3. Kiểm tra trong IndexedDB
       try {
         const local = await getLocalQuizByCode(code);
         if (local && local.editPasscode) {
@@ -87,7 +93,7 @@ export default function QuizEditor({ initialQuiz, code }: QuizEditorProps) {
       }
     }
     checkLocalPasscode();
-  }, [code, initialQuiz.collectionShareCode]);
+  }, [code, initialQuiz.collectionShareCode, initialQuiz.editPasscode]);
 
   // Khi sửa văn bản ở Tab Text -> tự động parse lại danh sách câu hỏi
   const handleRawTextChange = (text: string) => {
@@ -209,6 +215,7 @@ export default function QuizEditor({ initialQuiz, code }: QuizEditorProps) {
           questions: currentQuestions,
           isPublic,
           editPasscode: editPasscode.trim(),
+          ...(initialQuiz.canDelete ? { newEditPasscode: editPasscode.trim() } : {}),
         }),
       });
 

@@ -24,6 +24,7 @@ import {
 import { parseRawText, parseCSV, parseExcel, hasDuplicateAnswers } from "@/lib/parser";
 import { QuizQuestion } from "@/lib/types";
 import { saveLocalQuiz } from "@/lib/storage";
+import QuizContent from "./QuizContent";
 
 // Mẫu hiển thị sẵn đúng 1 câu duy nhất chuẩn cấu trúc
 const DEFAULT_SAMPLE_TEXT = `Câu 1: Thủ đô của Việt Nam là gì?
@@ -90,8 +91,8 @@ export default function Uploader() {
 
   // Hiển thị sẵn dữ liệu mẫu 1 câu ngay khi vào trang, không cần người dùng phải bấm nút
   const [rawText, setRawText] = useState(DEFAULT_SAMPLE_TEXT);
-  const [title, setTitle] = useState("Bộ Đề Trắc Nghiệm Mới");
-  const [description, setDescription] = useState("Bộ câu hỏi ôn tập kiến thức.");
+  const [title, setTitle] = useState(collectionId ? "Đề Thi Trắc Nghiệm Mới" : "Bộ Đề Trắc Nghiệm Mới");
+  const [description, setDescription] = useState(collectionId ? "Đề thi trắc nghiệm trong bộ đề." : "Bộ câu hỏi ôn tập kiến thức.");
   const [isPublic, setIsPublic] = useState(true); // Tùy chọn Công khai (Public) hoặc Riêng tư (Private)
   const [parsedQuestions, setParsedQuestions] = useState<QuizQuestion[]>(() => parseRawText(DEFAULT_SAMPLE_TEXT));
   const [isParsing, setIsParsing] = useState(false);
@@ -309,18 +310,18 @@ export default function Uploader() {
       {/* Tiêu đề trang */}
       <div>
         <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">
-          Tạo Bộ Đề Trắc Nghiệm Mới
+          {collectionId ? "Thêm Đề Thi Đơn Lẻ Mới" : "Tạo Đề Thi Trắc Nghiệm Mới"}
         </h1>
         <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
           Nhập dữ liệu trắc nghiệm linh hoạt (dán văn bản, file Excel hoặc CSV) với 3 đến 6 đáp án mỗi câu.
         </p>
       </div>
 
-      {/* Thông tin bộ đề */}
+      {/* Thông tin đề thi */}
       <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-4">
         <div>
           <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1.5">
-            Tiêu đề bộ đề <span className="text-red-500">*</span>
+            {collectionId ? "Tiêu đề đề thi" : "Tiêu đề đề thi"} <span className="text-red-500">*</span>
           </label>
           <input
             type="text"
@@ -586,9 +587,10 @@ export default function Uploader() {
                 key={idx}
                 className="bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800 rounded-xl p-3.5 space-y-2 text-xs"
               >
-                <p className="font-semibold text-slate-900 dark:text-slate-100">
-                  Câu {idx + 1}: {q.questionText}
-                </p>
+                <div className="font-semibold text-slate-900 dark:text-slate-100">
+                  <span>Câu {idx + 1}: </span>
+                  <QuizContent text={q.questionText} variant="question" />
+                </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   {q.options.map((opt, oIdx) => (
                     <div
@@ -600,7 +602,7 @@ export default function Uploader() {
                       }`}
                     >
                       <span>
-                        {String.fromCharCode(65 + oIdx)}. {opt.text}
+                        {String.fromCharCode(65 + oIdx)}. <QuizContent text={opt.text} variant="option" />
                       </span>
                       {opt.is_correct && (
                         <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
@@ -611,9 +613,10 @@ export default function Uploader() {
                   ))}
                 </div>
                 {q.explanation && (
-                  <p className="text-[11px] text-slate-500 italic">
-                    💡 Giải thích: {q.explanation}
-                  </p>
+                  <div className="text-[11px] text-slate-500 dark:text-slate-400 italic">
+                    <span>💡 Giải thích: </span>
+                    <QuizContent text={q.explanation} variant="explanation" />
+                  </div>
                 )}
               </div>
             ))}

@@ -10,6 +10,7 @@ import { soundFx } from "@/lib/sound";
 import { 
   Check, 
   X, 
+  ArrowLeft,
   ArrowRight, 
   Play, 
   RotateCcw, 
@@ -28,9 +29,13 @@ import {
   ShieldCheck,
   Lock,
   AlertCircle,
-  Layers
+  Layers,
+  Eye,
+  EyeOff,
+  Copy
 } from "lucide-react";
 import QuizResult from "./QuizResult";
+import QuizContent from "./QuizContent";
 
 interface QuizRunnerProps {
   quizData: QuizData;
@@ -44,6 +49,9 @@ export default function QuizRunner({ quizData, initialWrongQuestions }: QuizRunn
 
   // Quản lý quyền chỉnh sửa & Mở khóa bằng mã PIN
   const [isOwner, setIsOwner] = useState<boolean>(Boolean(quizData.isOwner));
+  const [ownerPasscode, setOwnerPasscode] = useState<string | null>(quizData.editPasscode || null);
+  const [showOwnerPin, setShowOwnerPin] = useState<boolean>(false);
+  const [copiedOwnerPin, setCopiedOwnerPin] = useState<boolean>(false);
   const [showPinModal, setShowPinModal] = useState<boolean>(false);
   const [pinInput, setPinInput] = useState<string>("");
   const [pinError, setPinError] = useState<string>("");
@@ -67,6 +75,7 @@ export default function QuizRunner({ quizData, initialWrongQuestions }: QuizRunn
         .then((data) => {
           if (data.quiz?.isOwner) {
             setIsOwner(true);
+            setOwnerPasscode(data.quiz?.editPasscode || activePin || null);
           }
         })
         .catch(() => {});
@@ -97,6 +106,7 @@ export default function QuizRunner({ quizData, initialWrongQuestions }: QuizRunn
 
       if (data.quiz?.isOwner) {
         setIsOwner(true);
+        setOwnerPasscode(data.quiz?.editPasscode || cleanPin);
         if (quizData.shareCode) {
           localStorage.setItem(`quiz_pin_${quizData.shareCode}`, cleanPin);
         }
@@ -507,12 +517,29 @@ export default function QuizRunner({ quizData, initialWrongQuestions }: QuizRunn
     return (
       <>
         <div className="max-w-xl mx-auto bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 sm:p-8 shadow-md space-y-6 animate-pop">
-        {/* Nút bật tắt âm thanh ở góc trên */}
-        <div className="flex justify-end">
+        {/* Hàng trên: Nút quay lại Bộ Đề (nếu là đề con) & Nút bật tắt âm thanh */}
+        <div className="flex items-center justify-between gap-2 flex-wrap">
+          {quizData.collectionShareCode ? (
+            <Link
+              href={`/collection/${quizData.collectionShareCode}`}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-indigo-50 dark:bg-indigo-950/60 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800/80 transition-colors"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              <span>Quay lại Bộ Đề {quizData.collectionShareCode}</span>
+            </Link>
+          ) : (
+            <Link
+              href="/"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              <span>Trang chủ</span>
+            </Link>
+          )}
           <button
             type="button"
             onClick={handleToggleMute}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors ml-auto"
           >
             {isMuted ? <VolumeX className="w-4 h-4 text-rose-500" /> : <Volume2 className="w-4 h-4 text-emerald-500" />}
             <span>{isMuted ? "Âm thanh: TẮT" : "Âm thanh: BẬT"}</span>
@@ -546,6 +573,41 @@ export default function QuizRunner({ quizData, initialWrongQuestions }: QuizRunn
                   <Edit3 className="w-3.5 h-3.5" />
                   <span>Sửa đề</span>
                 </Link>
+              )}
+
+              {/* Hiển thị mã PIN cho chủ sở hữu/đã mở khóa để dễ xem và chia sẻ */}
+              {isOwner && ownerPasscode && (
+                <span className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800/70 rounded-lg shadow-sm">
+                  <KeyRound className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 shrink-0" />
+                  <span>PIN:</span>
+                  <span className="font-mono font-bold">
+                    {showOwnerPin ? ownerPasscode : "••••••"}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setShowOwnerPin((v) => !v)}
+                    className="p-0.5 rounded hover:bg-amber-200/60 dark:hover:bg-amber-800/50 transition-colors"
+                    title={showOwnerPin ? "Ẩn mã PIN" : "Hiện mã PIN"}
+                  >
+                    {showOwnerPin ? <EyeOff className="w-3 h-3" /> : <Eye className="w-3 h-3" />}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      navigator.clipboard.writeText(ownerPasscode);
+                      setCopiedOwnerPin(true);
+                      setTimeout(() => setCopiedOwnerPin(false), 2000);
+                    }}
+                    className="p-0.5 rounded hover:bg-amber-200/60 dark:hover:bg-amber-800/50 transition-colors"
+                    title="Sao chép mã PIN để chia sẻ"
+                  >
+                    {copiedOwnerPin ? (
+                      <Check className="w-3 h-3 text-emerald-600 dark:text-emerald-400" />
+                    ) : (
+                      <Copy className="w-3 h-3" />
+                    )}
+                  </button>
+                </span>
               )}
 
               {/* Nếu chưa là Owner: CẢ ĐỀ LẺ LẪN ĐỀ CON BÊN TRONG BỘ ĐỀ ĐỀU CÓ NÚT "Mở khóa sửa đề" */}
@@ -766,9 +828,9 @@ export default function QuizRunner({ quizData, initialWrongQuestions }: QuizRunn
           <span className="text-[11px] font-bold uppercase tracking-wider text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/60 px-2.5 py-1 rounded-md">
             Câu hỏi số {currentIndex + 1}
           </span>
-          <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white leading-snug pt-1 whitespace-pre-line">
-            {currentQuestion.questionText}
-          </h2>
+          <div className="text-base sm:text-lg font-bold text-slate-900 dark:text-white leading-relaxed pt-1">
+            <QuizContent text={currentQuestion.questionText} variant="question" />
+          </div>
         </div>
 
         {/* Danh sách các lựa chọn đáp án */}
@@ -811,7 +873,7 @@ export default function QuizRunner({ quizData, initialWrongQuestions }: QuizRunn
                   }`}>
                     {letter}
                   </span>
-                  <span className="whitespace-pre-line">{option.text}</span>
+                  <QuizContent text={option.text} variant="option" />
                 </div>
 
                 {isAnswerChecked && isCorrectOption && (
@@ -832,9 +894,12 @@ export default function QuizRunner({ quizData, initialWrongQuestions }: QuizRunn
               <HelpCircle className="w-4 h-4" />
               <span>Giải thích đáp án:</span>
             </div>
-            <p className="text-blue-900 dark:text-blue-200 pl-5 whitespace-pre-line">
-              {currentQuestion.explanation || "Đáp án chính xác đã được hệ thống ghi nhận."}
-            </p>
+            <div className="text-blue-900 dark:text-blue-200 pl-5 leading-relaxed">
+              <QuizContent
+                text={currentQuestion.explanation || "Đáp án chính xác đã được hệ thống ghi nhận."}
+                variant="explanation"
+              />
+            </div>
           </div>
         )}
 

@@ -6,6 +6,7 @@ import { QuizQuestion } from "@/lib/types";
 import { saveQuizAttempt } from "@/lib/storage";
 import { Trophy, RotateCcw, AlertCircle, ArrowLeft, CheckCircle2, XCircle, Share2, History } from "lucide-react";
 import Link from "next/link";
+import QuizContent from "./QuizContent";
 
 interface QuizResultProps {
   quizTitle: string;
@@ -187,16 +188,19 @@ export default function QuizResult({
                   key={idx}
                   className="p-3 bg-rose-50/50 dark:bg-rose-950/20 border border-rose-200 dark:border-rose-900/40 rounded-xl space-y-1.5 text-xs"
                 >
-                  <p className="font-semibold text-slate-800 dark:text-slate-200 whitespace-pre-line">
-                    Câu {idx + 1}: {q.questionText}
-                  </p>
-                  <p className="text-emerald-700 dark:text-emerald-400 font-medium">
-                    ✓ Đáp án đúng: {correctOption?.text || "Chưa xác định"}
-                  </p>
+                  <div className="font-semibold text-slate-800 dark:text-slate-200">
+                    <span>Câu {idx + 1}: </span>
+                    <QuizContent text={q.questionText} variant="question" />
+                  </div>
+                  <div className="text-emerald-700 dark:text-emerald-400 font-medium">
+                    <span>✓ Đáp án đúng: </span>
+                    <QuizContent text={correctOption?.text || "Chưa xác định"} variant="option" />
+                  </div>
                   {q.explanation && (
-                    <p className="text-slate-500 italic text-[11px]">
-                      💡 Giải thích: {q.explanation}
-                    </p>
+                    <div className="text-slate-500 dark:text-slate-400 italic text-[11px]">
+                      <span>💡 Giải thích: </span>
+                      <QuizContent text={q.explanation} variant="explanation" />
+                    </div>
                   )}
                 </div>
               );

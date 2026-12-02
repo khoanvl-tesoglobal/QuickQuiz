@@ -114,7 +114,23 @@ export default function QuizPage({ params }: { params: Promise<{ code: string }>
         return;
       }
 
-      // Thử tìm kiếm trong cơ sở dữ liệu cục bộ IndexedDB trên máy
+      // Ưu tiên truy vấn Serverless PostgreSQL qua API trước (để lấy đầy đủ quyền isOwner, collectionShareCode, editPasscode)
+      if (!code.startsWith("LOCAL-") && !code.startsWith("local-")) {
+        try {
+          const res = await fetch(`/api/quizzes/${code}`);
+          const data = await res.json();
+
+          if (res.ok && data.quiz) {
+            setQuizData(data.quiz);
+            setLoading(false);
+            return;
+          }
+        } catch {
+          // Nếu mất kết nối mạng, thử fallback sang IndexedDB bên dưới
+        }
+      }
+
+      // Fallback: Tìm kiếm trong cơ sở dữ liệu cục bộ IndexedDB trên máy (dành cho đề offline / local)
       try {
         const localList = await getAllLocalQuizzes();
         const foundLocal = localList.find(
@@ -130,21 +146,8 @@ export default function QuizPage({ params }: { params: Promise<{ code: string }>
         console.warn("Không thể đọc từ IndexedDB:", e);
       }
 
-      // Truy vấn Serverless PostgreSQL qua API
-      try {
-        const res = await fetch(`/api/quizzes/${code}`);
-        const data = await res.json();
-
-        if (res.ok && data.quiz) {
-          setQuizData(data.quiz);
-        } else {
-          setError(data.error || "Không tìm thấy bộ đề trắc nghiệm này.");
-        }
-      } catch (err: any) {
-        setError("Không thể kết nối đến máy chủ lấy đề thi.");
-      } finally {
-        setLoading(false);
-      }
+      setError("Không tìm thấy bộ đề trắc nghiệm này.");
+      setLoading(false);
     }
 
     loadQuiz();

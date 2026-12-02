@@ -5,6 +5,38 @@ Tất cả các thay đổi đáng chú ý của dự án FastQuiz sẽ được
 
 Phiên bản mới nhất sẽ luôn được cập nhật tự động lên đầu file.
 ---
+## [1.9.3] - 2026-12-02
+
+### Khóa Tạo Đề Đơn Trong Bộ Đề & Hiển Thị / Chia Sẻ Mã PIN Cho Chủ Sở Hữu
+- **Sửa lỗi tải bản ghi IndexedDB cũ che mất quyền & nút quay lại Bộ Đề (`app/quiz/[code]/page.tsx`, `app/quiz/[code]/edit/page.tsx`, `QuizRunner.tsx`):**
+  - Đảo thứ tự ưu tiên tải dữ liệu từ API PostgreSQL trước rồi mới fallback sang IndexedDB (tránh trường hợp đề vừa tạo đọc lại bản local thiếu `isOwner`, `editPasscode` và `collectionShareCode`).
+  - Bổ sung nút **"Quay lại Bộ Đề [Mã]"** nổi bật ở góc trên bên trái màn hình đề thi con trong `QuizRunner.tsx`.
+- **Khóa chế độ chỉ tạo Đề Thi Đơn Lẻ khi thêm từ Bộ Đề (`CreateContainer.tsx`, `Uploader.tsx`, `app/collection/[code]/page.tsx`):**
+  - Khi đi từ nút **Tạo Thêm Đề Mới** bên trong Bộ Đề (`?collectionId=...`), tự động ẩn tab chuyển sang **Bộ Đề Tổng Hợp**, khóa luồng tạo ở chế độ **Đề Thi Đơn Lẻ**, cập nhật tiêu đề form `Uploader.tsx` sang *"Thêm Đề Thi Đơn Lẻ Mới"* / *"Tiêu đề đề thi"* và hiển thị banner kèm nút quay lại Bộ Đề.
+- **Xem, ẩn/hiện, sao chép và đặt/đổi mã PIN (`api/collections/[code]`, `api/quizzes/[code]`, `collection/[code]/page.tsx`, `QuizRunner.tsx`, `QuizEditor.tsx`):**
+  - Cập nhật API `GET /api/collections/[code]` và `GET /api/quizzes/[code]` chỉ trả về `editPasscode` thực tế khi đã xác thực quyền chủ sở hữu (`isOwner === true`).
+  - Bổ sung badge **PIN** (mặc định che `••••••`, có nút con mắt Hiện/Ẩn và nút Copy nhanh để chia sẻ cho bạn bè) trên cả trang **Bộ Đề** và trang **Đề Thi**.
+  - Cho phép tác giả/Admin đặt mới hoặc đổi mã PIN trực tiếp trên trang Bộ Đề (`PUT /api/collections/[code]`) hoặc trong trang Chỉnh sửa đề (`QuizEditor.tsx` → `PUT /api/quizzes/[code]`).
+
+## [1.9.2] - 2026-12-02
+
+### Tô Màu Cú Pháp (Syntax Highlighting) & Tự Động Nhận Diện Ngôn Ngữ
+- **Tạo bộ phân tích & tô màu cú pháp `lib/syntaxHighlight.ts`:**
+  - Tự động nhận diện ngôn ngữ lập trình (`Java`, `Python`, `SQL`, `JavaScript`, `TypeScript`, `C/C++`) dựa trên cấu trúc mã nguồn khi không khai báo thẻ ngôn ngữ.
+  - Phân tách token an toàn (`comment`, `string`, `keyword`, `type`, `function`, `number`, `annotation`, `brace`, `operator`) không dùng `dangerouslySetInnerHTML`.
+- **Tích hợp vào `components/QuizContent.tsx`:**
+  - Hiển thị màu sắc chuẩn IDE tối màu cho từng loại token và tự động gắn nhãn ngôn ngữ nhận diện được trên thanh tiêu đề của khối code.
+
+## [1.9.1] - 2026-12-02
+
+### Cải Thiện Hiển Thị Mã Nguồn (Code Block & Inline Code) Trong Câu Hỏi
+- **Tạo component `components/QuizContent.tsx`:**
+  - Hỗ trợ hiển thị thẻ inline code (`` `...` ``) nổi bật bằng font `font-mono` và màu nền/viền tương thích cả Light Mode lẫn Dark Mode (bao gồm cả trạng thái tô màu đúng/sai của đáp án).
+  - Tự động tách các khối code rào (```` ```java ... ``` ````), các đoạn code dài bọc trong backtick đơn, hoặc các đoạn mã Java/C nhiều lệnh nằm trực tiếp trong câu hỏi ra thành khung `<pre><code>` riêng biệt có thanh tiêu đề và cuộn ngang.
+  - Tích hợp bộ tự động xuống dòng & thụt lề thông minh cho các đoạn code bị nén trên 1 dòng (giữ nguyên chuỗi ký tự, khởi tạo mảng `{...}`, vòng lặp `for (...)` và chú thích `//`).
+- **Tích hợp đồng bộ giao diện:**
+  - Áp dụng `QuizContent` cho câu hỏi, đáp án và lời giải thích trong `QuizRunner.tsx`, `QuizResult.tsx` và khung xem trước của `Uploader.tsx`.
+
 ## [1.9.0] - 2026-11-30
 
 ### Hỗ Trợ Dark Mode / Light Mode Toàn Hệ Thống
